@@ -43,6 +43,8 @@
   --selection: #2e4a3d;
   --code-bg: #14181b;
   --code-inline-bg: #1f2529;
+  --wallpaper-opacity: 0.35;
+  --wallpaper-contrast: 1;
 }
 
 :root[data-theme='light'] {
@@ -212,10 +214,10 @@ textarea::placeholder {
 .btn.primary {
   background: var(--accent-soft);
   color: var(--accent-strong);
-  border-color: rgba(127, 181, 154, 0.3);
+  border-color: var(--accent-soft);
 }
 .btn.primary:hover {
-  background: rgba(127, 181, 154, 0.2);
+  background: var(--accent-soft);
 }
 
 .kbd {
@@ -319,7 +321,7 @@ textarea::placeholder {
 .markdown-body blockquote {
   margin: 1em 0;
   padding: 2px 0 2px 16px;
-  border-left: 3px solid #4a7a64;
+  border-left: 3px solid var(--accent);
   color: var(--text-muted);
 }
 .markdown-body ul, .markdown-body ol {
@@ -352,7 +354,7 @@ textarea::placeholder {
 .markdown-body img { max-width: 100%; border-radius: 6px; }
 .markdown-body input[type="checkbox"] {
   margin-right: 6px;
-  accent-color: #7fb59a;
+  accent-color: var(--accent);
 }
 /* mermaid/katex placeholders */
 .markdown-body .md-mermaid {

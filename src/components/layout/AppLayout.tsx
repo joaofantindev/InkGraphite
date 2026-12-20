@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PanelLeftOpen } from 'lucide-react';
+import { useTheme } from '../../lib/theme';
 import './layout.css';
 
 interface Props {
@@ -16,6 +18,7 @@ export function AppLayout({ sidebar, list, editor }: Props) {
   const [sidebarWidth, setSidebarWidth] = useState(250);
   const [listWidth, setListWidth] = useState(320);
   const dragRef = useRef<{ kind: 'sidebar' | 'list'; startX: number; startSidebar: number; startList: number } | null>(null);
+  const { sidebarOpen, setSidebarOpen, wallpaperEnabled, glass } = useTheme();
 
   const onMouseDown = useCallback((kind: 'sidebar' | 'list', e: React.MouseEvent) => {
     e.preventDefault();
@@ -34,7 +37,7 @@ export function AppLayout({ sidebar, list, editor }: Props) {
         const next = Math.min(Math.max(MIN_SIDEBAR, drag.startSidebar + dx), total - drag.startList - MIN_EDITOR - 8);
         setSidebarWidth(next);
       } else {
-        const next = Math.min(Math.max(MIN_LIST, drag.startList + dx), total - drag.startSidebar - MIN_EDITOR - 8);
+        const next = Math.min(Math.max(MIN_LIST, drag.startList + dx), total - (sidebarOpen ? drag.startSidebar : 0) - MIN_EDITOR - 8);
         setListWidth(next);
       }
     };
@@ -51,14 +54,25 @@ export function AppLayout({ sidebar, list, editor }: Props) {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
-  }, []);
+  }, [sidebarOpen]);
+
+  const showWallpaper = wallpaperEnabled && !glass;
 
   return (
-    <div className="app-shell" ref={containerRef}>
-      <div className="pane pane-sidebar" style={{ width: sidebarWidth, minWidth: sidebarWidth }}>
-        {sidebar}
-      </div>
-      <div className="pane-resizer" onMouseDown={(e) => onMouseDown('sidebar', e)} role="separator" aria-orientation="vertical" aria-label="Resize sidebar" />
+    <div className={`app-shell ${showWallpaper ? 'has-wallpaper' : ''}`} ref={containerRef}>
+      {showWallpaper && <div className="app-wallpaper" aria-hidden="true" />}
+      {sidebarOpen ? (
+        <>
+          <div className="pane pane-sidebar" style={{ width: sidebarWidth, minWidth: sidebarWidth }}>
+            {sidebar}
+          </div>
+          <div className="pane-resizer" onMouseDown={(e) => onMouseDown('sidebar', e)} role="separator" aria-orientation="vertical" aria-label="Resize sidebar" />
+        </>
+      ) : (
+        <button className="sidebar-reopen" onClick={() => setSidebarOpen(true)} title="Open sidebar">
+          <PanelLeftOpen size={16} />
+        </button>
+      )}
       <div className="pane pane-list" style={{ width: listWidth, minWidth: listWidth }}>
         {list}
       </div>

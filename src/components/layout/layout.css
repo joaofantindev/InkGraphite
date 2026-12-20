@@ -5,7 +5,39 @@
   overflow: hidden;
   background: var(--editor-bg);
   color: var(--text);
+  position: relative;
 }
+
+.app-wallpaper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url('/side-bar-wallpaper-fixed.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: var(--wallpaper-opacity, 0.35);
+  filter: contrast(var(--wallpaper-contrast, 1)) saturate(1.1);
+}
+.app-shell > .pane,
+.app-shell > .pane-resizer,
+.app-shell > .sidebar-reopen { position: relative; z-index: 1; }
+
+.sidebar-reopen {
+  width: 34px;
+  flex-shrink: 0;
+  height: 100%;
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--sidebar-bg) 65%, transparent);
+  border-right: 1px solid var(--border-subtle);
+  transition: color var(--transition), background var(--transition);
+}
+.sidebar-reopen:hover { color: var(--text); background: var(--bg-hover); }
 
 .pane {
   height: 100%;
@@ -34,8 +66,26 @@
   position: relative;
 }
 
-/* Glass mode (aggressive, GlassIt-like) */
+/* Glass mode (aggressive, GlassIt-like). Wallpaper is hidden in glass mode */
 :root[data-glass='true'] .app-shell {
+  background: transparent;
+}
+:root[data-glass='true'] .app-wallpaper { display: none; }
+
+/* Nature wallpaper shows through translucent panes when glass is off */
+:root[data-wallpaper='true'][data-glass='false'] .pane-sidebar,
+:root[data-wallpaper='true'][data-glass='false'] .pane-list,
+:root[data-wallpaper='true'][data-glass='false'] .pane-editor {
+  background: color-mix(in srgb, var(--sidebar-bg) 82%, transparent);
+}
+:root[data-wallpaper='true'][data-glass='false'] .pane-list {
+  background: color-mix(in srgb, var(--list-bg) 82%, transparent);
+}
+:root[data-wallpaper='true'][data-glass='false'] .pane-editor {
+  background: color-mix(in srgb, var(--editor-bg) 78%, transparent);
+}
+:root[data-wallpaper='true'][data-glass='false'] .note-list-pane,
+:root[data-wallpaper='true'][data-glass='false'] .editor-pane {
   background: transparent;
 }
 :root[data-glass='true'] .pane-sidebar,

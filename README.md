@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  Inkdrop-inspired workflow, with a distinct dark identity, theme switching, and an aggressive glass mode.
+  Inkdrop-inspired workflow with a **nature** identity, changeable accent colors, wallpapers, a hideable sidebar, and an aggressive glass mode.
 </p>
 
 ---
@@ -34,6 +34,10 @@
 - **Note actions** ? create, edit, duplicate, pin, move, trash, restore, delete
 - **Search & filters** across notes
 - **Light / Dark theme** toggle
+- **Nature-first theme system** with selectable accent colors (Green, Moss, Sage, Ocean, Amber, Rose, Slate)
+- **Wallpaper system** using `side-bar-wallpaper-fixed.png`, with intensity and contrast controls (hidden automatically in glass mode)
+- **Hideable sidebar** with a reopen button
+- **Auto-update system** that checks the official repository on startup and downloads/installs the latest `.msi`
 - **Glass mode** (aggressive transparency, GlassIt-style) for a translucent editor/window look
 - **Auto-save** with debounce
 
@@ -107,8 +111,10 @@ Build outputs (Windows):
 ## ?? Notes & decisions
 
 - **Local-first:** notes are stored locally in SQLite (no cloud dependency).
-- **Theme & glass preferences** are saved in `localStorage` (`slate-theme`, `slate-glass`).
-- **Glass mode** uses a transparent Tauri window + translucent surfaces to achieve an aggressive "GlassIt-like" look.
+- **Theme, accent, wallpaper & sidebar preferences** are saved in `localStorage` (`slate-theme`, `slate-glass`, `slate-accent`, `slate-wallpaper-*`, `slate-sidebar-open`).
+- **Nature** is the default design language: green accent + sidebar-first wallpaper (`public/side-bar-wallpaper-fixed.png`).
+- **Glass mode** uses a transparent Tauri window + translucent surfaces to achieve an aggressive "GlassIt-like" look; the wallpaper is hidden in this mode.
+- **Auto-update** queries `https://api.github.com/repos/joaofantindev/InkGraphite/releases/latest`, compares versions, and lets the user install the newest `.msi`.
 - **Name:** *Slate* ? a working product name with a distinct identity.
 
 ## ??? Next steps
