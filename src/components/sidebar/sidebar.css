@@ -12,11 +12,11 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--sidebar-bg) 70%, transparent), var(--sidebar-bg)), url('/side-bar-wallpaper-fixed.png');
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--sidebar-bg) 20%, transparent), var(--sidebar-bg)), var(--custom-wallpaper, url('/side-bar-wallpaper-fixed.png'));
   background-size: cover, cover;
   background-position: center, center;
   filter: contrast(var(--wallpaper-contrast, 1));
-  opacity: var(--wallpaper-opacity, 0.35);
+  opacity: var(--wallpaper-opacity, 1);
 }
 :root[data-wallpaper='false'] .sidebar::before,
 :root[data-glass='true'] .sidebar::before {

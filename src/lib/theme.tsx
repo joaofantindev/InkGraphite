@@ -18,19 +18,30 @@ interface ThemeContextValue {
   theme: ThemeMode;
   glass: boolean;
   accent: AccentId;
+  primaryColor: string;
+  secondaryColor: string;
   wallpaperEnabled: boolean;
   wallpaperOpacity: number; // 0-100 (visual intensity)
   wallpaperContrast: number; // 50-150
+  customWallpaper: string | null;
   sidebarOpen: boolean;
+  themeModalOpen: boolean;
   setTheme: (t: ThemeMode) => void;
   toggleTheme: () => void;
   toggleGlass: () => void;
   setAccent: (a: AccentId) => void;
+  setPrimaryColor: (c: string) => void;
+  setSecondaryColor: (c: string) => void;
   setWallpaperEnabled: (v: boolean) => void;
   setWallpaperOpacity: (v: number) => void;
   setWallpaperContrast: (v: number) => void;
+  setCustomWallpaper: (url: string | null) => void;
+  removeWallpaper: () => void;
   toggleSidebar: () => void;
   setSidebarOpen: (v: boolean) => void;
+  openThemeModal: () => void;
+  closeThemeModal: () => void;
+  toggleThemeModal: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -38,10 +49,14 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 const THEME_KEY = 'slate-theme';
 const GLASS_KEY = 'slate-glass';
 const ACCENT_KEY = 'slate-accent';
+const PRIMARY_COLOR_KEY = 'slate-primary-color';
+const SECONDARY_COLOR_KEY = 'slate-secondary-color';
 const WP_ENABLED_KEY = 'slate-wallpaper-enabled';
 const WP_OPACITY_KEY = 'slate-wallpaper-opacity';
 const WP_CONTRAST_KEY = 'slate-wallpaper-contrast';
+const WP_CUSTOM_KEY = 'slate-custom-wallpaper';
 const SIDEBAR_KEY = 'slate-sidebar-open';
+const TMODAL_KEY = 'slate-theme-modal-open';
 
 function clamp(n: number, min: number, max: number) { return Math.min(max, Math.max(min, n)); }
 
@@ -50,21 +65,29 @@ function readInitial() {
     const t = localStorage.getItem(THEME_KEY);
     const g = localStorage.getItem(GLASS_KEY);
     const a = localStorage.getItem(ACCENT_KEY) as AccentId | null;
+    const pc = localStorage.getItem(PRIMARY_COLOR_KEY);
+    const sc = localStorage.getItem(SECONDARY_COLOR_KEY);
     const we = localStorage.getItem(WP_ENABLED_KEY);
     const wo = localStorage.getItem(WP_OPACITY_KEY);
     const wc = localStorage.getItem(WP_CONTRAST_KEY);
+    const cw = localStorage.getItem(WP_CUSTOM_KEY);
     const sb = localStorage.getItem(SIDEBAR_KEY);
+    const tm = localStorage.getItem(TMODAL_KEY);
     return {
       theme: (t === 'light' ? 'light' : 'dark') as ThemeMode,
       glass: g === 'true',
       accent: (a && a in ACCENTS ? a : 'green') as AccentId,
+      primaryColor: pc || ACCENTS.green.accent,
+      secondaryColor: sc || ACCENTS.green.strong,
       wallpaperEnabled: we === null ? true : we === 'true',
       wallpaperOpacity: wo === null ? 35 : clamp(Number(wo), 0, 100),
       wallpaperContrast: wc === null ? 100 : clamp(Number(wc), 50, 150),
+      customWallpaper: cw || null,
       sidebarOpen: sb === null ? true : sb === 'true',
+      themeModalOpen: tm === 'true',
     };
   } catch {
-    return { theme: 'dark' as ThemeMode, glass: false, accent: 'green' as AccentId, wallpaperEnabled: true, wallpaperOpacity: 35, wallpaperContrast: 100, sidebarOpen: true };
+    return { theme: 'dark' as ThemeMode, glass: false, accent: 'green' as AccentId, primaryColor: ACCENTS.green.accent, secondaryColor: ACCENTS.green.strong, wallpaperEnabled: true, wallpaperOpacity: 35, wallpaperContrast: 100, customWallpaper: null, sidebarOpen: true, themeModalOpen: false };
   }
 }
 
@@ -73,10 +96,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(initial.theme);
   const [glass, setGlass] = useState<boolean>(initial.glass);
   const [accent, setAccentState] = useState<AccentId>(initial.accent);
+  const [primaryColor, setPrimaryColorState] = useState<string>(initial.primaryColor);
+  const [secondaryColor, setSecondaryColorState] = useState<string>(initial.secondaryColor);
   const [wallpaperEnabled, setWallpaperEnabled] = useState<boolean>(initial.wallpaperEnabled);
   const [wallpaperOpacity, setWallpaperOpacity] = useState<number>(initial.wallpaperOpacity);
   const [wallpaperContrast, setWallpaperContrast] = useState<number>(initial.wallpaperContrast);
+  const [customWallpaper, setCustomWallpaperState] = useState<string | null>(initial.customWallpaper);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(initial.sidebarOpen);
+  const [themeModalOpen, setThemeModalOpen] = useState<boolean>(initial.themeModalOpen);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -100,6 +127,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [accent, theme]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--primary', primaryColor);
+    root.style.setProperty('--secondary', secondaryColor);
+    root.style.setProperty('--accent', primaryColor);
+    localStorage.setItem(PRIMARY_COLOR_KEY, primaryColor);
+    localStorage.setItem(SECONDARY_COLOR_KEY, secondaryColor);
+  }, [primaryColor, secondaryColor]);
+
+  useEffect(() => {
     document.documentElement.dataset.wallpaper = wallpaperEnabled ? 'true' : 'false';
     localStorage.setItem(WP_ENABLED_KEY, String(wallpaperEnabled));
   }, [wallpaperEnabled]);
@@ -115,26 +151,50 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [wallpaperContrast]);
 
   useEffect(() => {
+    if (customWallpaper) {
+      document.documentElement.style.setProperty('--custom-wallpaper', `url('${customWallpaper}')`);
+    } else {
+      document.documentElement.style.removeProperty('--custom-wallpaper');
+    }
+    localStorage.setItem(WP_CUSTOM_KEY, customWallpaper ?? '');
+  }, [customWallpaper]);
+
+  useEffect(() => {
     localStorage.setItem(SIDEBAR_KEY, String(sidebarOpen));
   }, [sidebarOpen]);
+
+  useEffect(() => {
+    localStorage.setItem(TMODAL_KEY, String(themeModalOpen));
+  }, [themeModalOpen]);
 
   const value: ThemeContextValue = {
     theme,
     glass,
     accent,
+    primaryColor,
+    secondaryColor,
     wallpaperEnabled,
     wallpaperOpacity,
     wallpaperContrast,
+    customWallpaper,
     sidebarOpen,
+    themeModalOpen,
     setTheme: setThemeState,
     toggleTheme: () => setThemeState((t) => (t === 'dark' ? 'light' : 'dark')),
     toggleGlass: () => setGlass((v) => !v),
     setAccent: setAccentState,
+    setPrimaryColor: setPrimaryColorState,
+    setSecondaryColor: setSecondaryColorState,
     setWallpaperEnabled,
     setWallpaperOpacity,
     setWallpaperContrast,
+    setCustomWallpaper: setCustomWallpaperState,
+    removeWallpaper: () => setCustomWallpaperState(null),
     toggleSidebar: () => setSidebarOpen((v) => !v),
     setSidebarOpen,
+    openThemeModal: () => setThemeModalOpen(true),
+    closeThemeModal: () => setThemeModalOpen(false),
+    toggleThemeModal: () => setThemeModalOpen((v) => !v),
   };
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

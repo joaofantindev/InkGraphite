@@ -18,6 +18,8 @@
   --accent: #7fb59a;
   --accent-soft: rgba(127, 181, 154, 0.14);
   --accent-strong: #98cbb2;
+  --primary: #7fb59a;
+  --secondary: #98cbb2;
   --danger: #d47a7a;
   --danger-soft: rgba(212, 122, 122, 0.12);
   --warning: #d6b26a;
@@ -66,6 +68,8 @@
   --accent: #4f8f74;
   --accent-soft: rgba(79, 143, 116, 0.12);
   --accent-strong: #3f7f65;
+  --primary: #4f8f74;
+  --secondary: #3f7f65;
   --danger: #c85f5f;
   --danger-soft: rgba(200, 95, 95, 0.1);
   --warning: #b88a2e;

@@ -5,7 +5,6 @@ import {
   Briefcase,
   ChevronDown,
   ChevronRight,
-  Download,
   FileText,
   Folder,
   Hash,
@@ -16,7 +15,6 @@ import {
   PanelLeftClose,
   Pin,
   Plus,
-  RefreshCw,
   Trash2,
   User,
   CircleCheck,
@@ -30,10 +28,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useStore } from '../../lib/store';
-import { ACCENTS, useTheme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import { useUpdater } from '../../lib/updater';
 import type { Notebook } from '../../types';
 import './sidebar.css';
+import { ThemeModal } from '../theme/ThemeModal';
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
   inbox: Inbox,
@@ -64,15 +63,12 @@ export function Sidebar() {
   } = useStore();
   const {
     theme, toggleTheme, glass, toggleGlass,
-    accent, setAccent,
     wallpaperEnabled, setWallpaperEnabled,
-    wallpaperOpacity, setWallpaperOpacity,
-    wallpaperContrast, setWallpaperContrast,
     toggleSidebar,
+    openThemeModal,
   } = useTheme();
   const updater = useUpdater();
-  const { available: updateAvailable, downloadUrl: updateUrl, message: updateMessage } = updater;
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const { available: updateAvailable } = updater;
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [creating, setCreating] = useState<{ parentId: string | null } | null>(null);
   const [creatingTag, setCreatingTag] = useState(false);
@@ -314,7 +310,7 @@ export function Sidebar() {
       </div>
 
       <div className="pane-footer sidebar-footer">
-        <button className="sidebar-footer-status" onClick={() => setAppearanceOpen((v) => !v)}>
+        <button className="sidebar-footer-status" onClick={openThemeModal}>
           {updateAvailable && <span className="footer-update-dot" title="Update available" />}
           <span className="muted">Nature</span>
           <span className="footer-status-dot" />
@@ -334,7 +330,7 @@ export function Sidebar() {
           >
             <Sparkles size={14} />
           </button>
-          <button className="icon-btn" title="Appearance settings" onClick={() => setAppearanceOpen((v) => !v)}>
+          <button className="icon-btn" title="Appearance settings" onClick={openThemeModal}>
             <Palette size={14} />
           </button>
           <button
@@ -350,60 +346,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      {appearanceOpen && (
-        <div className="appearance-popover sidebar-appearance">
-          <div className="appearance-title">Appearance</div>
-
-          <div className="appearance-row">
-            <span>Accent</span>
-            <div className="accent-grid">
-              {(Object.keys(ACCENTS) as (keyof typeof ACCENTS)[]).map((id) => (
-                <button
-                  key={id}
-                  className={`accent-swatch ${accent === id ? 'active' : ''}`}
-                  title={ACCENTS[id].label}
-                  style={{ background: ACCENTS[id].accent }}
-                  onClick={() => setAccent(id)}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="appearance-row">
-            <span>Wallpaper</span>
-            <button
-              className={`mini-toggle ${wallpaperEnabled ? 'active' : ''}`}
-              onClick={() => setWallpaperEnabled(!wallpaperEnabled)}
-            >
-              {wallpaperEnabled ? 'On' : 'Off'}
-            </button>
-          </div>
-          <label className="appearance-slider">
-            <span>Intensity <b>{wallpaperOpacity}%</b></span>
-            <input type="range" min="0" max="100" value={wallpaperOpacity} onChange={(e) => setWallpaperOpacity(Number(e.target.value))} />
-          </label>
-          <label className="appearance-slider">
-            <span>Contrast <b>{wallpaperContrast}%</b></span>
-            <input type="range" min="50" max="150" value={wallpaperContrast} onChange={(e) => setWallpaperContrast(Number(e.target.value))} />
-          </label>
-
-          <div className="appearance-row updater-row">
-            <span>Updates</span>
-            <button className="mini-toggle" disabled={updater.checking} onClick={updater.check}>
-              {updater.checking ? <RefreshCw size={12} className="spin" /> : <Download size={12} />}
-              Check
-            </button>
-          </div>
-          {updateMessage && <div className={`update-message ${updateAvailable ? 'available' : ''}`}>{updateMessage}</div>}
-          {updateAvailable && updateUrl && (
-            <button className="btn primary update-install" onClick={updater.install} disabled={updater.installing}>
-              {updater.installing ? <RefreshCw size={13} className="spin" /> : <Download size={13} />}
-              {updater.installing ? 'Installing...' : 'Update now'}
-            </button>
-          )}
-          <div className="appearance-hint">Glass mode hides the wallpaper automatically.</div>
-        </div>
-      )}
+      <ThemeModal />
     </aside>
   );
 }
