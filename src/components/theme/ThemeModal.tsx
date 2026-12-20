@@ -18,8 +18,11 @@ export function ThemeModal() {
     customWallpaper, setCustomWallpaper,
     removeWallpaper,
     closeThemeModal,
+    themeModalOpen,
   } = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  if (!themeModalOpen) return null;
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
