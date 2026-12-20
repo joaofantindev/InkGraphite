@@ -73,10 +73,8 @@
 :root[data-glass='true'] .app-wallpaper { display: none; }
 
 /* Nature wallpaper shows through translucent panes when glass is off */
-:root[data-wallpaper='true'][data-glass='false'] .pane-sidebar,
-:root[data-wallpaper='true'][data-glass='false'] .pane-list,
-:root[data-wallpaper='true'][data-glass='false'] .pane-editor {
-  background: color-mix(in srgb, var(--sidebar-bg) 82%, transparent);
+:root[data-wallpaper='true'][data-glass='false'] .pane-sidebar {
+  background: color-mix(in srgb, var(--sidebar-bg) 45%, transparent);
 }
 :root[data-wallpaper='true'][data-glass='false'] .pane-list {
   background: color-mix(in srgb, var(--list-bg) 82%, transparent);
