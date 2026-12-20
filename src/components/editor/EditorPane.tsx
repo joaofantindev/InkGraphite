@@ -9,15 +9,18 @@ import {
   Eye,
   FileText,
   Hash,
+  Moon,
   MoreHorizontal,
   Pencil,
   Pin,
   RotateCcw,
+  Sun,
   Tag as TagIcon,
   Trash2,
   X,
 } from 'lucide-react';
 import { useStore } from '../../lib/store';
+import { useTheme } from '../../lib/theme';
 import { formatDateLong, titleFromContent } from '../../lib/utils';
 import type { NoteStatus } from '../../types';
 import { MarkdownEditor } from './MarkdownEditor';
@@ -50,6 +53,7 @@ export function EditorPane() {
     saveState,
     activeView,
   } = useStore();
+  const { theme, setTheme, glass, toggleGlass } = useTheme();
 
   const [mode, setMode] = useState<EditorMode>('split');
   const [showTagPicker, setShowTagPicker] = useState(false);
@@ -167,6 +171,21 @@ export function EditorPane() {
           <div className="save-indicator" aria-live="polite">
             <span className={`save-dot ${saveState}`} />
             <span className="save-text">{saveState === 'saving' ? 'Saving...' : 'Saved'}</span>
+          </div>
+
+          <div className="appearance-controls" title="Appearance">
+            <button className={`icon-btn ${glass ? 'active' : ''}`} onClick={toggleGlass} title={glass ? 'Disable glass effect' : 'Enable glass effect'}>
+              {/* reuse Eye icon space via textless button; simple dot indicator */}
+              <span className="glass-dot" aria-hidden="true" />
+            </button>
+            <div className="theme-segment" role="group" aria-label="Theme">
+              <button className={`seg-btn ${theme === 'light' ? 'active' : ''}`} onClick={() => setTheme('light')} title="Light theme">
+                <Sun size={13} />
+              </button>
+              <button className={`seg-btn ${theme === 'dark' ? 'active' : ''}`} onClick={() => setTheme('dark')} title="Dark theme">
+                <Moon size={13} />
+              </button>
+            </div>
           </div>
 
           <div className="mode-switch">

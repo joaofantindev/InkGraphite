@@ -7,97 +7,89 @@ import { languages } from '@codemirror/language-data';
 import { syntaxHighlighting, HighlightStyle, indentOnInput, bracketMatching } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
+import { useTheme } from '../../lib/theme';
 
-const inkTheme = EditorView.theme(
-  {
-    '&': {
-      color: '#d8dcdf',
-      backgroundColor: '#111315',
-      height: '100%',
-      fontSize: '14px',
-    },
-    '.cm-scroller': {
-      fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, ui-monospace, monospace",
-      lineHeight: '1.75',
-      padding: '20px 0 40px',
-      overflow: 'auto',
-    },
-    '.cm-content': {
-      caretColor: '#8fc7a8',
-      padding: '0 24px',
-    },
-    '.cm-line': {
-      padding: '0 2px',
-    },
-    '&.cm-focused .cm-cursor': {
-      borderLeftColor: '#8fc7a8',
-    },
-    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
-      backgroundColor: '#2e4a3d !important',
-    },
-    '.cm-gutters': {
-      backgroundColor: '#111315',
-      color: '#4f585f',
-      border: 'none',
-      paddingRight: '8px',
-    },
-    '.cm-activeLineGutter': {
-      backgroundColor: 'transparent',
-      color: '#7f8a92',
-    },
-    '.cm-activeLine': {
-      backgroundColor: '#181c1f',
-    },
-    '.cm-foldPlaceholder': {
-      backgroundColor: '#23282d',
-      border: 'none',
-      color: '#8a949c',
-    },
-    '.cm-tooltip': {
-      backgroundColor: '#1d2125',
-      border: '1px solid #2a2f34',
-      color: '#d8dcdf',
-    },
-    '.cm-panels': {
-      backgroundColor: '#171a1d',
-      color: '#d8dcdf',
-    },
-    '.cm-searchMatch': {
-      backgroundColor: '#5a4a1f',
-      outline: '1px solid #7a6530',
-    },
-    '.cm-searchMatch.cm-searchMatch-selected': {
-      backgroundColor: '#6b5a2a',
-    },
-    '.cm-selectionMatch': {
-      backgroundColor: '#2a3a33',
-    },
-  },
-  { dark: true },
-);
+function buildTheme(isDark: boolean, glass: boolean) {
+  const bg = glass ? 'transparent' : 'var(--editor-bg)';
+  const gutterBg = glass ? 'transparent' : 'var(--editor-bg)';
+  const text = 'var(--text)';
+  const muted = 'var(--text-muted)';
+  const faint = 'var(--text-faint)';
+  const accent = 'var(--accent)';
+  const selection = 'var(--selection)';
+  const panelBg = 'var(--bg-elevated)';
+  const border = 'var(--border)';
+  const activeLine = isDark ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.03)';
 
-const highlight = HighlightStyle.define([
-  { tag: tags.heading1, color: '#eef1f3', fontWeight: '700', fontSize: '1.35em' },
-  { tag: tags.heading2, color: '#eef1f3', fontWeight: '700', fontSize: '1.2em' },
-  { tag: tags.heading3, color: '#eef1f3', fontWeight: '700', fontSize: '1.08em' },
-  { tag: tags.heading4, color: '#eef1f3', fontWeight: '600' },
-  { tag: tags.heading5, color: '#eef1f3', fontWeight: '600' },
-  { tag: tags.heading6, color: '#d8dcdf', fontWeight: '600' },
-  { tag: tags.strong, color: '#eef1f3', fontWeight: '700' },
-  { tag: tags.emphasis, fontStyle: 'italic', color: '#d8dcdf' },
-  { tag: tags.strikethrough, textDecoration: 'line-through', color: '#8a949c' },
-  { tag: tags.link, color: '#8fc7a8', textDecoration: 'underline' },
-  { tag: tags.url, color: '#7fb59a' },
-  { tag: [tags.atom, tags.bool, tags.number], color: '#d6b26a' },
-  { tag: [tags.keyword, tags.modifier, tags.operatorKeyword], color: '#9fbad0' },
-  { tag: [tags.string, tags.inserted], color: '#a8c99b' },
-  { tag: [tags.comment, tags.meta], color: '#6f7a82', fontStyle: 'italic' },
-  { tag: [tags.function(tags.variableName), tags.labelName], color: '#c7d3dd' },
-  { tag: [tags.typeName, tags.className], color: '#d8c28a' },
-  { tag: tags.processingInstruction, color: '#8a949c' },
-  { tag: tags.monospace, color: '#c9d6cf' },
-  { tag: tags.quote, color: '#9aa5ad', fontStyle: 'italic' },
-]);
+  return EditorView.theme(
+    {
+      '&': {
+        color: text,
+        backgroundColor: bg,
+        height: '100%',
+        fontSize: '14px',
+      },
+      '.cm-scroller': {
+        fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, ui-monospace, monospace",
+        lineHeight: '1.75',
+        padding: '20px 0 40px',
+        overflow: 'auto',
+      },
+      '.cm-content': {
+        caretColor: accent,
+        padding: '0 24px',
+      },
+      '.cm-line': { padding: '0 2px' },
+      '&.cm-focused .cm-cursor': { borderLeftColor: accent },
+      '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
+        backgroundColor: `${selection} !important`,
+      },
+      '.cm-gutters': {
+        backgroundColor: gutterBg,
+        color: faint,
+        border: 'none',
+        paddingRight: '8px',
+      },
+      '.cm-activeLineGutter': { backgroundColor: 'transparent', color: muted },
+      '.cm-activeLine': { backgroundColor: activeLine },
+      '.cm-foldPlaceholder': { backgroundColor: 'var(--bg-hover)', border: 'none', color: muted },
+      '.cm-tooltip': { backgroundColor: panelBg, border: `1px solid ${border}`, color: text },
+      '.cm-panels': { backgroundColor: panelBg, color: text },
+      '.cm-searchMatch': { backgroundColor: isDark ? '#5a4a1f' : '#f2e3a6', outline: isDark ? '1px solid #7a6530' : '1px solid #d8c56a' },
+      '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: isDark ? '#6b5a2a' : '#ecd978' },
+      '.cm-selectionMatch': { backgroundColor: isDark ? '#2a3a33' : '#dcefe6' },
+    },
+    { dark: isDark },
+  );
+}
+
+function buildHighlight(isDark: boolean) {
+  const heading = isDark ? '#eef1f3' : '#1f2a26';
+  const text = isDark ? '#d8dcdf' : '#2a3631';
+  const muted = isDark ? '#8a949c' : '#6e7b75';
+  return HighlightStyle.define([
+    { tag: tags.heading1, color: heading, fontWeight: '700', fontSize: '1.35em' },
+    { tag: tags.heading2, color: heading, fontWeight: '700', fontSize: '1.2em' },
+    { tag: tags.heading3, color: heading, fontWeight: '700', fontSize: '1.08em' },
+    { tag: tags.heading4, color: heading, fontWeight: '600' },
+    { tag: tags.heading5, color: heading, fontWeight: '600' },
+    { tag: tags.heading6, color: text, fontWeight: '600' },
+    { tag: tags.strong, color: heading, fontWeight: '700' },
+    { tag: tags.emphasis, fontStyle: 'italic', color: text },
+    { tag: tags.strikethrough, textDecoration: 'line-through', color: muted },
+    { tag: tags.link, color: isDark ? '#8fc7a8' : '#3f7f65', textDecoration: 'underline' },
+    { tag: tags.url, color: isDark ? '#7fb59a' : '#4f8f74' },
+    { tag: [tags.atom, tags.bool, tags.number], color: isDark ? '#d6b26a' : '#a06a00' },
+    { tag: [tags.keyword, tags.modifier, tags.operatorKeyword], color: isDark ? '#9fbad0' : '#5a7290' },
+    { tag: [tags.string, tags.inserted], color: isDark ? '#a8c99b' : '#5f7f45' },
+    { tag: [tags.comment, tags.meta], color: muted, fontStyle: 'italic' },
+    { tag: [tags.function(tags.variableName), tags.labelName], color: isDark ? '#c7d3dd' : '#3f5566' },
+    { tag: [tags.typeName, tags.className], color: isDark ? '#d8c28a' : '#8a6a1f' },
+    { tag: tags.processingInstruction, color: muted },
+    { tag: tags.monospace, color: isDark ? '#c9d6cf' : '#3f5a50' },
+    { tag: tags.quote, color: muted, fontStyle: 'italic' },
+  ]);
+}
 
 interface Props {
   value: string;
@@ -106,11 +98,13 @@ interface Props {
 }
 
 export function MarkdownEditor({ value, onChange, placeholderText }: Props) {
+  const { theme, glass } = useTheme();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const valueRef = useRef(value);
-  const editableCompartment = useRef(new Compartment());
+  const themeCompartment = useRef(new Compartment());
+  const highlightCompartment = useRef(new Compartment());
 
   onChangeRef.current = onChange;
   valueRef.current = value;
@@ -130,12 +124,11 @@ export function MarkdownEditor({ value, onChange, placeholderText }: Props) {
         bracketMatching(),
         highlightSelectionMatches(),
         markdown({ base: markdownLanguage, codeLanguages: languages }),
-        syntaxHighlighting(highlight),
-        inkTheme,
+        highlightCompartment.current.of(syntaxHighlighting(buildHighlight(theme === 'dark'))),
+        themeCompartment.current.of(buildTheme(theme === 'dark', glass)),
         EditorView.lineWrapping,
         placeholder(placeholderText || 'Start writing...'),
         keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap]),
-        editableCompartment.current.of(EditorView.editable.of(true)),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             const next = update.state.doc.toString();
@@ -158,6 +151,18 @@ export function MarkdownEditor({ value, onChange, placeholderText }: Props) {
     // mount once per note key handled by parent
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // reconfigure theme when appearance settings change
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: [
+        themeCompartment.current.reconfigure(buildTheme(theme === 'dark', glass)),
+        highlightCompartment.current.reconfigure(syntaxHighlighting(buildHighlight(theme === 'dark'))),
+      ],
+    });
+  }, [theme, glass]);
 
   // sync external value changes (e.g. switching notes)
   useEffect(() => {

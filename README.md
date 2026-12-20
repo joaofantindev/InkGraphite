@@ -4,12 +4,12 @@ Slate is a local-first, offline desktop Markdown notes app built with **Tauri 2 
 
 The goal of this first iteration is to deliver an Inkdrop-inspired writing workflow (three-pane layout, notebooks/tags/statuses, Markdown editor with preview) while keeping a distinct dark visual identity and a simple, modular codebase.
 
-## Current status (Etapa 1)
+## Current status
 
-Implemented in this commit:
+Implemented:
 
 - Desktop 3-pane layout: **Sidebar / Note List / Editor** (resizable panes)
-- Dark, minimal UI with a green accent
+- Dark/light theme toggle + optional **glass mode** (aggressive transparency, GlassIt-style)
 - Sidebar navigation: All Notes, Inbox, Pinned, Trash
 - Notebooks with nesting (create/rename/delete/sub-notebook)
 - Tags (create/delete/assign to notes) and status filters (Active / On Hold / Completed / Dropped)
@@ -17,9 +17,8 @@ Implemented in this commit:
 - Note management: create, edit, duplicate, pin/unpin, move to notebook, change status, move to trash, restore, delete permanently
 - Markdown editor using **CodeMirror 6** (GFM-friendly editing baseline)
 - Preview mode + split mode (editor/preview) with a lightweight Markdown renderer
-- Auto-save with debounce (local persistence for this stage)
-
-> Note: persistence is currently **localStorage-based** to validate the UX end-to-end. The next step (per `project.md`) is to replace this with real **SQLite** storage via Tauri commands and migrations.
+- Auto-save with debounce
+- **SQLite persistence** via `@tauri-apps/plugin-sql` (local `slate.db`, migrations on startup, seed on first run)
 
 ## Tech stack
 
@@ -79,8 +78,9 @@ npm run build
 - **Name:** "Slate" (working product name) to keep a distinct identity while targeting an Inkdrop-like workflow.
 - **Started from a clean Tauri 2 + React TS scaffold** because the workspace only contained the spec (`project.md`).
 - **Modular UI split** (`layout/sidebar/notes/editor/lib/types/styles`) to avoid a monolithic frontend.
-- **Local store first, SQLite next:** implemented a functional local store with debounced auto-save to validate the full UX before wiring Tauri/SQLite commands.
-- **CodeMirror 6 for editing:** chosen for extensibility and Markdown-focused editing; preview/split modes included in the editor pane.
+- **SQLite for persistence:** uses Tauri SQL plugin (`sqlite:slate.db`) with migration-based schema and first-run seed; store actions persist to DB.
+- **Theme + glass mode:** theme/glass are stored in `localStorage` (UI preference) and applied via `data-theme`/`data-glass` attributes; glass mode uses transparent window + translucent surfaces (GlassIt-like aggressive transparency).
+- **CodeMirror 6 for editing:** chosen for extensibility and Markdown-focused editing; theme reconfigured at runtime for light/dark/glass.
 - **Windows GNU toolchain fix:** removed `cdylib` from `src-tauri/Cargo.toml` crate types (`staticlib`, `rlib` only) to avoid the MinGW linker error (`export ordinal too large`) when building the desktop app on `x86_64-pc-windows-gnu`.
 
 ## Next steps (planned)

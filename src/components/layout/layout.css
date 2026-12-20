@@ -3,7 +3,7 @@
   height: 100vh;
   width: 100vw;
   overflow: hidden;
-  background: var(--bg);
+  background: var(--editor-bg);
   color: var(--text);
 }
 
@@ -16,13 +16,13 @@
 }
 
 .pane-sidebar {
-  background: #141719;
+  background: var(--sidebar-bg);
   border-right: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 .pane-list {
-  background: #121416;
+  background: var(--list-bg);
   border-right: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
@@ -30,7 +30,57 @@
 .pane-editor {
   flex: 1;
   min-width: 0;
-  background: var(--bg);
+  background: var(--editor-bg);
+  position: relative;
+}
+
+/* Glass mode (aggressive, GlassIt-like) */
+:root[data-glass='true'] .app-shell {
+  background: transparent;
+}
+:root[data-glass='true'] .pane-sidebar,
+:root[data-glass='true'] .pane-list,
+:root[data-glass='true'] .pane-editor {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+:root[data-glass='true'] .pane-sidebar {
+  background: color-mix(in srgb, var(--sidebar-bg) 28%, transparent);
+}
+:root[data-glass='true'] .pane-list {
+  background: color-mix(in srgb, var(--list-bg) 22%, transparent);
+}
+:root[data-glass='true'] .pane-editor {
+  background: color-mix(in srgb, var(--editor-bg) 18%, transparent);
+}
+:root[data-glass='true'] .pane-header,
+:root[data-glass='true'] .pane-footer,
+:root[data-glass='true'] .note-list-search,
+:root[data-glass='true'] .editor-meta-bar {
+  background: color-mix(in srgb, var(--bg) 18%, transparent) !important;
+}
+:root[data-glass='true'] .pane-sidebar .pane-header,
+:root[data-glass='true'] .pane-sidebar .pane-footer {
+  background: color-mix(in srgb, var(--sidebar-bg) 18%, transparent) !important;
+}
+:root[data-glass='true'] .pane-list .pane-header,
+:root[data-glass='true'] .pane-list .pane-footer,
+:root[data-glass='true'] .note-list-search {
+  background: color-mix(in srgb, var(--list-bg) 18%, transparent) !important;
+}
+:root[data-glass='true'] .note-item:hover {
+  background: color-mix(in srgb, var(--bg-hover) 35%, transparent);
+}
+:root[data-glass='true'] .note-item.selected {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+:root[data-glass='true'] .nav-item:hover,
+:root[data-glass='true'] .nav-item-row:hover {
+  background: color-mix(in srgb, var(--bg-hover) 35%, transparent);
+}
+:root[data-glass='true'] .nav-item.active,
+:root[data-glass='true'] .nav-item-row.active {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
 }
 
 .pane-resizer {

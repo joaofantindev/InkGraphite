@@ -3,7 +3,7 @@
   flex-direction: column;
   height: 100%;
   min-width: 0;
-  background: #121416;
+  background: var(--list-bg);
 }
 
 .note-list-header {
@@ -23,7 +23,7 @@
 
 .note-list-title {
   font-size: 13px;
-  color: #dfe4e7;
+  color: var(--text);
 }
 
 .note-list-count {
@@ -39,7 +39,7 @@
   gap: 8px;
   padding: 10px 12px;
   border-bottom: 1px solid var(--border-subtle);
-  background: #121416;
+  background: var(--list-bg);
 }
 
 .note-search-icon {
@@ -58,7 +58,7 @@
   outline: none;
 }
 .note-search-input::placeholder {
-  color: #667077;
+  color: var(--text-faint);
 }
 
 .note-search-clear {
@@ -103,11 +103,11 @@
   min-width: 0;
 }
 .note-item:hover {
-  background: #191d21;
+  background: var(--bg-hover);
 }
 .note-item.selected {
-  background: #1b2321;
-  border-color: #2f4a40;
+  background: var(--accent-soft);
+  border-color: rgba(127, 181, 154, 0.28);
 }
 
 .note-item-top {
@@ -121,14 +121,14 @@
 .note-item-title {
   font-size: 13px;
   font-weight: 500;
-  color: #e6e9eb;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
 }
 .note-item.selected .note-item-title {
-  color: #eff5f2;
+  color: var(--text);
 }
 
 .note-item-time {
@@ -141,7 +141,7 @@
 
 .note-item-preview {
   font-size: 12px;
-  color: #848e96;
+  color: var(--text-muted);
   line-height: 1.5;
   white-space: nowrap;
   overflow: hidden;
@@ -149,7 +149,7 @@
   min-width: 0;
 }
 .note-item.selected .note-item-preview {
-  color: #93a09a;
+  color: var(--text-muted);
 }
 
 .note-item-meta {
@@ -167,9 +167,9 @@
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 999px;
-  color: #8a949c;
-  background: #1c2125;
-  border: 1px solid #2a3035;
+  color: var(--text-muted);
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
   white-space: nowrap;
 }
 
@@ -180,7 +180,7 @@
 }
 
 .tag-pill {
-  color: #93a7a0;
+  color: var(--text-muted);
 }
 
 .status-pill.status-on_hold { color: #d6c28a; background: rgba(214, 178, 106, 0.08); border-color: rgba(214, 178, 106, 0.2); }
@@ -197,13 +197,18 @@
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  color: #7a848c;
-  background: #1b2321;
+  color: var(--text-faint);
+  background: var(--accent-soft);
 }
 .note-list li:hover .note-item-delete {
   display: inline-flex;
 }
 .note-item-delete:hover {
-  color: #e0a0a0;
+  color: var(--danger);
   background: rgba(212, 122, 122, 0.12);
 }
+
+
+/* Glass tweaks */
+:root[data-glass='true'] .note-list-pane { background: transparent; }
+:root[data-glass='true'] .note-list-search { background: transparent; }

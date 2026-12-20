@@ -20,8 +20,12 @@ import {
   Pencil,
   FolderPlus,
   Tag as TagIcon,
+  Moon,
+  Sun,
+  Sparkles,
 } from 'lucide-react';
 import { useStore } from '../../lib/store';
+import { useTheme } from '../../lib/theme';
 import type { Notebook } from '../../types';
 import './sidebar.css';
 
@@ -52,6 +56,7 @@ export function Sidebar() {
     createTag,
     deleteTag,
   } = useStore();
+  const { theme, toggleTheme, glass, toggleGlass } = useTheme();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [creating, setCreating] = useState<{ parentId: string | null } | null>(null);
   const [creatingTag, setCreatingTag] = useState(false);
@@ -294,6 +299,22 @@ export function Sidebar() {
 
       <div className="pane-footer sidebar-footer">
         <span className="muted">Local workspace</span>
+        <div className="sidebar-footer-actions">
+          <button
+            className={`icon-btn ${glass ? 'active' : ''}`}
+            title={glass ? 'Disable glass effect' : 'Enable glass effect'}
+            onClick={toggleGlass}
+          >
+            <Sparkles size={14} />
+          </button>
+          <button
+            className="icon-btn"
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
+        </div>
       </div>
     </aside>
   );

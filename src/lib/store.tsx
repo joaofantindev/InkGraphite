@@ -1,15 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ActiveView, Note, Notebook, NoteStatus, Tag } from '../types';
-import { seedNotes, seedNotebooks, seedTags } from './seed';
 import { nowIso, uid } from './utils';
-
-const STORAGE_KEY = 'notes-app-state-v1';
-
-interface PersistedState {
-  notes: Note[];
-  notebooks: Notebook[];
-  tags: Tag[];
-}
+import {
+  seedIfEmpty,
+  fetchAllData,
+  dbCreateNote,
+  dbUpdateNote,
+  dbDeleteNotePermanent,
+  dbCreateNotebook,
+  dbRenameNotebook,
+  dbDeleteNotebook,
+  dbCreateTag,
+  dbDeleteTag,
+  dbAttachTag,
+  dbDetachTag,
+} from './db';
 
 interface Store {
   notes: Note[];
@@ -19,6 +24,7 @@ interface Store {
   selectedNoteId: string | null;
   searchQuery: string;
   saveState: 'saved' | 'saving';
+  loading: boolean;
   setActiveView: (view: ActiveView) => void;
   setSearchQuery: (q: string) => void;
   selectNote: (id: string) => void;
@@ -51,49 +57,43 @@ interface Store {
 
 const StoreContext = createContext<Store | null>(null);
 
-function loadInitial(): PersistedState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as PersistedState;
-      if (parsed && Array.isArray(parsed.notes) && Array.isArray(parsed.notebooks) && Array.isArray(parsed.tags)) {
-        return parsed;
-      }
-    }
-  } catch {
-    // fall back to seed
-  }
-  return { notes: seedNotes, notebooks: seedNotebooks, tags: seedTags };
-}
-
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const initial = useMemo(loadInitial, []);
-  const [notes, setNotes] = useState<Note[]>(initial.notes);
-  const [notebooks, setNotebooks] = useState<Notebook[]>(initial.notebooks);
-  const [tags, setTags] = useState<Tag[]>(initial.tags);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [notebooks, setNotebooks] = useState<Notebook[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
   const [activeView, setActiveView] = useState<ActiveView>({ mode: 'all' });
-  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(initial.notes.find((n) => !n.trashed)?.id ?? null);
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
+  const [loading, setLoading] = useState(true);
   const saveTimer = useRef<number | null>(null);
-  const hydrated = useRef(false);
 
-  useEffect(() => {
-    if (!hydrated.current) {
-      hydrated.current = true;
-      return;
-    }
+  const markSaving = useCallback(() => {
     setSaveState('saving');
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      const payload: PersistedState = { notes, notebooks, tags };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      setSaveState('saved');
-    }, 350);
-    return () => {
-      if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    };
-  }, [notes, notebooks, tags]);
+    saveTimer.current = window.setTimeout(() => setSaveState('saved'), 400);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        await seedIfEmpty();
+        const data = await fetchAllData();
+        if (!mounted) return;
+        setNotes(data.notes);
+        setNotebooks(data.notebooks);
+        setTags(data.tags);
+        const first = data.notes.find((n) => !n.trashed) ?? data.notes[0] ?? null;
+        setSelectedNoteId(first?.id ?? null);
+      } catch (err) {
+        console.error('Failed to load database', err);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
 
   const selectNote = useCallback((id: string) => {
     setSelectedNoteId(id);
@@ -122,63 +122,78 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setNotes((prev) => [note, ...prev]);
     setSelectedNoteId(note.id);
     if (activeView.mode === 'trash') setActiveView({ mode: 'all' });
-  }, [activeView, tags]);
+    markSaving();
+    void dbCreateNote(note).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [activeView, tags, markSaving]);
 
   const updateNote = useCallback((id: string, patch: Partial<Pick<Note, 'title' | 'content' | 'status' | 'pinned' | 'trashed' | 'notebookId'>>) => {
-    setNotes((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, ...patch, updatedAt: nowIso() } : n)),
-    );
-  }, []);
+    const updatedAt = nowIso();
+    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch, updatedAt } : n)));
+    markSaving();
+    void dbUpdateNote(id, { ...patch, updatedAt }).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [markSaving]);
 
   const moveNoteToTrash = useCallback((id: string) => {
-    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, trashed: true, pinned: false, updatedAt: nowIso() } : n)));
-  }, []);
+    updateNote(id, { trashed: true, pinned: false });
+  }, [updateNote]);
 
   const restoreNote = useCallback((id: string) => {
-    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, trashed: false, updatedAt: nowIso() } : n)));
-  }, []);
+    updateNote(id, { trashed: false });
+  }, [updateNote]);
 
   const deleteNotePermanent = useCallback((id: string) => {
     setNotes((prev) => prev.filter((n) => n.id !== id));
     setSelectedNoteId((cur) => (cur === id ? null : cur));
-  }, []);
+    markSaving();
+    void dbDeleteNotePermanent(id).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [markSaving]);
 
   const duplicateNote = useCallback((id: string) => {
-    setNotes((prev) => {
-      const src = prev.find((n) => n.id === id);
-      if (!src) return prev;
-      const t = nowIso();
-      const copy: Note = {
-        ...src,
-        id: uid('note'),
-        title: `${src.title || 'Untitled'} (copy)`,
-        pinned: false,
-        trashed: false,
-        createdAt: t,
-        updatedAt: t,
-        tags: [...src.tags],
-      };
-      setSelectedNoteId(copy.id);
-      return [copy, ...prev];
-    });
-  }, []);
+    const src = notes.find((n) => n.id === id);
+    if (!src) return;
+    const t = nowIso();
+    const copy: Note = {
+      ...src,
+      id: uid('note'),
+      title: `${src.title || 'Untitled'} (copy)`,
+      pinned: false,
+      trashed: false,
+      createdAt: t,
+      updatedAt: t,
+      tags: [...src.tags],
+    };
+    setNotes((prev) => [copy, ...prev]);
+    setSelectedNoteId(copy.id);
+    markSaving();
+    void dbCreateNote(copy).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [notes, markSaving]);
 
   const togglePin = useCallback((id: string) => {
-    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, pinned: !n.pinned, updatedAt: nowIso() } : n)));
-  }, []);
+    const note = notes.find((n) => n.id === id);
+    if (!note) return;
+    updateNote(id, { pinned: !note.pinned });
+  }, [notes, updateNote]);
 
   const createNotebook = useCallback((name: string, parentId: string | null) => {
     const t = nowIso();
     const nb: Notebook = { id: uid('nb'), name: name.trim() || 'Untitled notebook', parentId, icon: parentId ? 'folder' : 'book', sortOrder: Date.now(), createdAt: t, updatedAt: t };
     setNotebooks((prev) => [...prev, nb]);
     setActiveView({ mode: 'notebook', notebookId: nb.id });
-  }, []);
+    markSaving();
+    void dbCreateNotebook(nb).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [markSaving]);
 
   const renameNotebook = useCallback((id: string, name: string) => {
-    setNotebooks((prev) => prev.map((n) => (n.id === id ? { ...n, name: name.trim() || n.name, updatedAt: nowIso() } : n)));
-  }, []);
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const updatedAt = nowIso();
+    setNotebooks((prev) => prev.map((n) => (n.id === id ? { ...n, name: trimmed, updatedAt } : n)));
+    markSaving();
+    void dbRenameNotebook(id, trimmed, updatedAt).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [markSaving]);
 
   const deleteNotebook = useCallback((id: string) => {
+    // compute descendants locally for immediate UI
     setNotebooks((prev) => {
       const toDelete = new Set<string>();
       const collect = (target: string) => {
@@ -186,14 +201,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         prev.filter((n) => n.parentId === target).forEach((c) => collect(c.id));
       };
       collect(id);
-      // Move notes from deleted notebooks to inbox
       setNotes((ns) => ns.map((n) => (n.notebookId && toDelete.has(n.notebookId) ? { ...n, notebookId: 'nb_inbox', updatedAt: nowIso() } : n)));
       if (activeView.mode === 'notebook' && activeView.notebookId && toDelete.has(activeView.notebookId)) {
         setActiveView({ mode: 'all' });
       }
       return prev.filter((n) => !toDelete.has(n.id));
     });
-  }, [activeView]);
+    markSaving();
+    void dbDeleteNotebook(id).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [activeView, markSaving]);
 
   const createTag = useCallback((name: string): Tag | null => {
     const clean = name.trim().toLowerCase().replace(/\s+/g, '-');
@@ -201,30 +217,36 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const existing = tags.find((t) => t.name === clean);
     if (existing) return existing;
     const tag: Tag = { id: uid('tag'), name: clean, color: '#7fb59a', createdAt: nowIso() };
-    setTags((prev) => {
-      if (prev.some((t) => t.name === clean)) return prev;
-      return [...prev, tag];
-    });
+    setTags((prev) => (prev.some((t) => t.name === clean) ? prev : [...prev, tag]));
+    markSaving();
+    void dbCreateTag(tag).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
     return tag;
-  }, [tags]);
+  }, [tags, markSaving]);
 
   const deleteTag = useCallback((id: string) => {
     setTags((prev) => prev.filter((t) => t.id !== id));
     setNotes((prev) => prev.map((n) => ({ ...n, tags: n.tags.filter((t) => t.id !== id) })));
     if (activeView.mode === 'tag' && activeView.tagId === id) setActiveView({ mode: 'all' });
-  }, [activeView]);
+    markSaving();
+    void dbDeleteTag(id).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [activeView, markSaving]);
 
   const toggleNoteTag = useCallback((noteId: string, tagId: string) => {
+    const tag = tags.find((t) => t.id === tagId);
+    if (!tag) return;
+    const note = notes.find((n) => n.id === noteId);
+    if (!note) return;
+    const has = note.tags.some((t) => t.id === tagId);
     setNotes((prev) =>
       prev.map((n) => {
         if (n.id !== noteId) return n;
-        const has = n.tags.some((t) => t.id === tagId);
-        const tag = tags.find((t) => t.id === tagId);
-        if (!tag) return n;
         return { ...n, tags: has ? n.tags.filter((t) => t.id !== tagId) : [...n.tags, tag], updatedAt: nowIso() };
       }),
     );
-  }, [tags]);
+    markSaving();
+    const op = has ? dbDetachTag(noteId, tagId) : dbAttachTag(noteId, tagId);
+    void op.then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [tags, notes, markSaving]);
 
   const addTagToNote = useCallback((noteId: string, tag: Tag) => {
     setNotes((prev) =>
@@ -234,7 +256,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return { ...n, tags: [...n.tags, tag], updatedAt: nowIso() };
       }),
     );
-  }, []);
+    markSaving();
+    void dbAttachTag(noteId, tag.id).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
+  }, [markSaving]);
 
   const counts = useMemo(() => {
     const active = notes.filter((n) => !n.trashed);
@@ -287,11 +311,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const selectedNote = useMemo(() => notes.find((n) => n.id === selectedNoteId) ?? null, [notes, selectedNoteId]);
 
-  // Keep selection valid
   useEffect(() => {
+    if (loading) return;
     if (selectedNoteId && visibleNotes.some((n) => n.id === selectedNoteId)) return;
     setSelectedNoteId(visibleNotes[0]?.id ?? null);
-  }, [visibleNotes, selectedNoteId]);
+  }, [visibleNotes, selectedNoteId, loading]);
 
   const value: Store = {
     notes,
@@ -301,6 +325,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     selectedNoteId,
     searchQuery,
     saveState,
+    loading,
     setActiveView,
     setSearchQuery,
     selectNote,
