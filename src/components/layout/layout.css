@@ -13,7 +13,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background-image: url('/side-bar-wallpaper-fixed.png');
+  background-image: var(--custom-wallpaper, url('/side-bar-wallpaper-fixed.png'));
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;

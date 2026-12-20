@@ -1,13 +1,13 @@
 .theme-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 2000;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, rgba(0, 0, 0, 0.55), transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: color-mix(in srgb, rgba(0, 0, 0, 0.75), var(--bg));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   animation: theme-fade-in 220ms ease;
 }
 @keyframes theme-fade-in {
@@ -117,7 +117,7 @@
   cursor: pointer;
 }
 .accent-swatch:hover { transform: translateY(-2px); }
-.accent-swatch.active { border-color: var(--text); box-shadow: 0 0 0 3px var(--accent-soft); }
+.accent-swatch.active { border-color: var(--text); box-shadow: 0 0 0 3px var(--secondary); }
 
 .color-row {
   display: flex;
