@@ -1,17 +1,14 @@
 import { useRef } from 'react';
-import {
-  X, Palette, Image, Contrast,
-  Sun, Moon,
-} from 'lucide-react';
-import { useTheme, ACCENTS, type AccentId } from '../../lib/theme';
+import { X, Palette, Image, Contrast, Sun, Moon, Sparkles } from 'lucide-react';
+import { useTheme } from '../../lib/theme';
 import './theme.css';
+
+const PRESETS = ['#6fcf97', '#8bd17c', '#5ec4a8', '#6bb7e6', '#e2b86b', '#e08aa3', '#9aa8b5'];
 
 export function ThemeModal() {
   const {
     theme, setTheme, glass, toggleGlass,
-    accent, setAccent,
     primaryColor, setPrimaryColor,
-    secondaryColor, setSecondaryColor,
     wallpaperEnabled, setWallpaperEnabled,
     wallpaperOpacity, setWallpaperOpacity,
     wallpaperContrast, setWallpaperContrast,
@@ -37,10 +34,8 @@ export function ThemeModal() {
     e.target.value = '';
   };
 
-  const accentIds: AccentId[] = Object.keys(ACCENTS) as AccentId[];
-
   return (
-    <div className={`theme-modal-overlay ${customWallpaper ? 'has-wallpaper' : ''}`} onClick={closeThemeModal}>
+    <div className="theme-modal-overlay" onClick={closeThemeModal}>
       <div
         className="theme-modal"
         role="dialog"
@@ -60,125 +55,69 @@ export function ThemeModal() {
 
         <div className="theme-modal-body">
           <section className="theme-section">
-            <h3 className="theme-section-label">Theme</h3>
+            <h3 className="theme-section-label">Mode</h3>
             <div className="theme-mode-row">
-              <button
-                className={`theme-mode-btn ${theme === 'dark' ? 'active' : ''}`}
-                onClick={() => setTheme('dark')}
-              >
-                <Sun size={16} />
+              <button className={`theme-mode-btn ${theme === 'dark' ? 'active' : ''}`} onClick={() => setTheme('dark')}>
+                <Moon size={16} />
                 <span>Dark</span>
               </button>
-              <button
-                className={`theme-mode-btn ${theme === 'light' ? 'active' : ''}`}
-                onClick={() => setTheme('light')}
-              >
-                <Moon size={16} />
+              <button className={`theme-mode-btn ${theme === 'light' ? 'active' : ''}`} onClick={() => setTheme('light')}>
+                <Sun size={16} />
                 <span>Light</span>
               </button>
+              <button className={`theme-mode-btn ${glass ? 'active' : ''}`} onClick={toggleGlass}>
+                <Sparkles size={16} />
+                <span>Glass</span>
+              </button>
             </div>
-            <button
-              className={`mini-toggle theme-glass ${glass ? 'active' : ''}`}
-              onClick={toggleGlass}
-            >
-              {glass ? 'Glass: On' : 'Glass: Off'}
-            </button>
           </section>
 
           <section className="theme-section">
-            <h3 className="theme-section-label">Accent preset</h3>
+            <h3 className="theme-section-label">Main color</h3>
             <div className="accent-grid">
-              {accentIds.map((id) => (
+              {PRESETS.map((c) => (
                 <button
-                  key={id}
-                  className={`accent-swatch ${accent === id ? 'active' : ''}`}
-                  title={ACCENTS[id].label}
-                  style={{ background: ACCENTS[id].accent }}
-                  onClick={() => setAccent(id)}
+                  key={c}
+                  className={`accent-swatch ${primaryColor.toLowerCase() === c ? 'active' : ''}`}
+                  title={c}
+                  style={{ background: c }}
+                  onClick={() => setPrimaryColor(c)}
                 />
               ))}
-            </div>
-          </section>
-
-          <section className="theme-section">
-            <h3 className="theme-section-label">Custom colors</h3>
-            <div className="color-row">
-              <label className="color-field">
-                <span className="color-field-label">Primary</span>
-                <input
-                  type="color"
-                  value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                />
-                <span className="color-field-hex">{primaryColor.toUpperCase()}</span>
-              </label>
-              <label className="color-field">
-                <span className="color-field-label">Secondary</span>
-                <input
-                  type="color"
-                  value={secondaryColor}
-                  onChange={(e) => setSecondaryColor(e.target.value)}
-                />
-                <span className="color-field-hex">{secondaryColor.toUpperCase()}</span>
+              <label className="accent-swatch custom" title="Custom color" style={{ background: primaryColor }}>
+                <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} />
               </label>
             </div>
+            <div className="color-value">Current: <b>{primaryColor.toUpperCase()}</b></div>
           </section>
 
           <section className="theme-section">
             <h3 className="theme-section-label">Wallpaper</h3>
             <div className="wallpaper-picker">
-              <button
-                className="wallpaper-preview"
-                onClick={() => fileInputRef.current?.click()}
-                title="Upload wallpaper"
-              >
+              <button className="wallpaper-preview" onClick={() => fileInputRef.current?.click()} title="Upload wallpaper">
                 <Image size={20} />
-                <span>{customWallpaper ? 'Change' : 'Upload'}</span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleUpload}
-                  hidden
-                />
+                <span>{customWallpaper ? 'Change image' : 'Upload image'}</span>
+                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUpload} hidden />
               </button>
               <button
                 className="mini-toggle"
-                onClick={() => (customWallpaper ? removeWallpaper() : fileInputRef.current?.click())}
-                title="Remove custom wallpaper"
+                onClick={() => {
+                  if (customWallpaper) removeWallpaper();
+                  else setWallpaperEnabled(!wallpaperEnabled);
+                }}
               >
-                {customWallpaper ? 'Remove' : 'No custom'}
+                {wallpaperEnabled ? 'Hide wallpaper' : 'Show wallpaper'}
               </button>
             </div>
             <label className="theme-slider">
               <span><Contrast size={12} /> Contrast <b>{wallpaperContrast}%</b></span>
-              <input
-                type="range"
-                min="50"
-                max="150"
-                value={wallpaperContrast}
-                onChange={(e) => setWallpaperContrast(Number(e.target.value))}
-              />
+              <input type="range" min="50" max="150" value={wallpaperContrast} onChange={(e) => setWallpaperContrast(Number(e.target.value))} />
             </label>
             <label className="theme-slider">
-              <span>Transparency <b>{wallpaperOpacity}%</b></span>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={wallpaperOpacity}
-                onChange={(e) => setWallpaperOpacity(Number(e.target.value))}
-              />
+              <span>Visibility <b>{wallpaperOpacity}%</b></span>
+              <input type="range" min="0" max="100" value={wallpaperOpacity} onChange={(e) => setWallpaperOpacity(Number(e.target.value))} />
             </label>
-            <div className="theme-wallpaper-options">
-              <button
-                className={`mini-toggle ${wallpaperEnabled ? 'active' : ''}`}
-                onClick={() => setWallpaperEnabled(!wallpaperEnabled)}
-              >
-                <Image size={12} /> {wallpaperEnabled ? 'On' : 'Off'}
-              </button>
-              <span className="theme-wallpaper-hint">Applies to sidebar + app background</span>
-            </div>
+            <div className="theme-wallpaper-hint">Wallpaper appears when glass is off. Upload your own image or hide it completely.</div>
           </section>
         </div>
       </div>

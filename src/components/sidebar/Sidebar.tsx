@@ -32,7 +32,7 @@ import { useTheme } from '../../lib/theme';
 import { useUpdater } from '../../lib/updater';
 import type { Notebook } from '../../types';
 import './sidebar.css';
-import { ThemeModal } from '../theme/ThemeModal';
+
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
   inbox: Inbox,
@@ -346,7 +346,6 @@ export function Sidebar() {
         </div>
       </div>
 
-      <ThemeModal />
     </aside>
   );
 }

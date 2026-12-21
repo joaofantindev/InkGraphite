@@ -16,7 +16,7 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  filter: contrast(var(--wallpaper-contrast, 1));
+  filter: contrast(var(--wallpaper-contrast, 1)) saturate(1.05);
   opacity: var(--wallpaper-opacity, 1);
 }
 :root[data-wallpaper='false'] .sidebar::before,

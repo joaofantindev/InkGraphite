@@ -17,8 +17,8 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  opacity: var(--wallpaper-opacity, 0.35);
-  filter: contrast(var(--wallpaper-contrast, 1)) saturate(1.1);
+  opacity: var(--wallpaper-opacity, 1);
+  filter: contrast(var(--wallpaper-contrast, 1)) saturate(1.05);
 }
 .app-shell > .pane,
 .app-shell > .pane-resizer,
