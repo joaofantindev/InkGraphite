@@ -12,17 +12,14 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: var(--custom-wallpaper, url('/side-bar-wallpaper-fixed.png'));
+  background-image: url('/side-bar-wallpaper-fixed.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  filter: contrast(var(--wallpaper-contrast, 1)) saturate(1.05);
-  opacity: var(--wallpaper-opacity, 1);
 }
 :root[data-wallpaper='false'] .sidebar::before,
 :root[data-glass='true'] .sidebar::before {
-  background: var(--sidebar-bg);
-  opacity: 1;
+  display: none;
 }
 
 .sidebar-header {

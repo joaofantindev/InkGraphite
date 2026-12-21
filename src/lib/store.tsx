@@ -14,6 +14,8 @@ import {
   dbDeleteTag,
   dbAttachTag,
   dbDetachTag,
+  exportWorkspace,
+  importWorkspace,
 } from './db';
 
 interface Store {
@@ -42,6 +44,8 @@ interface Store {
   deleteTag: (id: string) => void;
   toggleNoteTag: (noteId: string, tagId: string) => void;
   addTagToNote: (noteId: string, tag: Tag) => void;
+  exportData: () => Promise<void>;
+  importData: (file: File) => Promise<{ notes: number; notebooks: number; tags: number }>;
   counts: {
     all: number;
     inbox: number;
@@ -260,6 +264,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     void dbAttachTag(noteId, tag.id).then(() => setSaveState('saved')).catch((e) => { console.error(e); setSaveState('saved'); });
   }, [markSaving]);
 
+  const exportData = useCallback(async () => {
+    const payload = await exportWorkspace();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    a.href = url;
+    a.download = `slate-notes-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, []);
+
+  const importData = useCallback(async (file: File) => {
+    const text = await file.text();
+    const payload = JSON.parse(text) as unknown;
+    const result = await importWorkspace(payload);
+    const data = await fetchAllData();
+    setNotes(data.notes);
+    setNotebooks(data.notebooks);
+    setTags(data.tags);
+    setSelectedNoteId((cur) => (cur && data.notes.some((n) => n.id === cur) ? cur : (data.notes.find((n) => !n.trashed)?.id ?? data.notes[0]?.id ?? null)));
+    return result;
+  }, []);
+
   const counts = useMemo(() => {
     const active = notes.filter((n) => !n.trashed);
     const byNotebook: Record<string, number> = {};
@@ -343,6 +373,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteTag,
     toggleNoteTag,
     addTagToNote,
+    exportData,
+    importData,
     counts,
     visibleNotes,
     selectedNote,

@@ -1,5 +1,4 @@
-import { useRef } from 'react';
-import { X, Palette, Image, Contrast, Sun, Moon, Sparkles } from 'lucide-react';
+import { X, Palette, Image, Sun, Moon, Sparkles } from 'lucide-react';
 import { useTheme } from '../../lib/theme';
 import './theme.css';
 
@@ -10,29 +9,11 @@ export function ThemeModal() {
     theme, setTheme, glass, toggleGlass,
     primaryColor, setPrimaryColor,
     wallpaperEnabled, setWallpaperEnabled,
-    wallpaperOpacity, setWallpaperOpacity,
-    wallpaperContrast, setWallpaperContrast,
-    customWallpaper, setCustomWallpaper,
-    removeWallpaper,
     closeThemeModal,
     themeModalOpen,
   } = useTheme();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!themeModalOpen) return null;
-
-  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
-      setCustomWallpaper(dataUrl);
-      setWallpaperEnabled(true);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
 
   return (
     <div className="theme-modal-overlay" onClick={closeThemeModal}>
@@ -94,30 +75,12 @@ export function ThemeModal() {
           <section className="theme-section">
             <h3 className="theme-section-label">Wallpaper</h3>
             <div className="wallpaper-picker">
-              <button className="wallpaper-preview" onClick={() => fileInputRef.current?.click()} title="Upload wallpaper">
-                <Image size={20} />
-                <span>{customWallpaper ? 'Change image' : 'Upload image'}</span>
-                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUpload} hidden />
-              </button>
-              <button
-                className="mini-toggle"
-                onClick={() => {
-                  if (customWallpaper) removeWallpaper();
-                  else setWallpaperEnabled(!wallpaperEnabled);
-                }}
-              >
-                {wallpaperEnabled ? 'Hide wallpaper' : 'Show wallpaper'}
+              <button className={`theme-mode-btn ${wallpaperEnabled ? 'active' : ''}`} onClick={() => setWallpaperEnabled(!wallpaperEnabled)}>
+                <Image size={16} />
+                <span>{wallpaperEnabled ? 'Wallpaper: On' : 'Wallpaper: Off'}</span>
               </button>
             </div>
-            <label className="theme-slider">
-              <span><Contrast size={12} /> Contrast <b>{wallpaperContrast}%</b></span>
-              <input type="range" min="50" max="150" value={wallpaperContrast} onChange={(e) => setWallpaperContrast(Number(e.target.value))} />
-            </label>
-            <label className="theme-slider">
-              <span>Visibility <b>{wallpaperOpacity}%</b></span>
-              <input type="range" min="0" max="100" value={wallpaperOpacity} onChange={(e) => setWallpaperOpacity(Number(e.target.value))} />
-            </label>
-            <div className="theme-wallpaper-hint">Wallpaper appears when glass is off. Upload your own image or hide it completely.</div>
+            <div className="theme-wallpaper-hint">The nature wallpaper shows when glass is off. You can hide it here.</div>
           </section>
         </div>
       </div>

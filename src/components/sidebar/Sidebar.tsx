@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Book,
   BookOpen,
   Briefcase,
   ChevronDown,
   ChevronRight,
+  Download,
   FileText,
   Folder,
   Hash,
@@ -16,6 +17,7 @@ import {
   Pin,
   Plus,
   Trash2,
+  Upload,
   User,
   CircleCheck,
   Clock,
@@ -60,6 +62,8 @@ export function Sidebar() {
     deleteNotebook,
     createTag,
     deleteTag,
+    exportData,
+    importData,
   } = useStore();
   const {
     theme, toggleTheme, glass, toggleGlass,
@@ -76,6 +80,31 @@ export function Sidebar() {
   const [tagDraft, setTagDraft] = useState('');
   const [editingNb, setEditingNb] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const [transferMsg, setTransferMsg] = useState<string | null>(null);
+
+  const handleExport = async () => {
+    try {
+      await exportData();
+      setTransferMsg('Notes exported.');
+    } catch (e) {
+      setTransferMsg(`Export failed: ${String(e)}`);
+    }
+    window.setTimeout(() => setTransferMsg(null), 2200);
+  };
+
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const res = await importData(file);
+      setTransferMsg(`Imported ${res.notes} notes.`);
+    } catch (err) {
+      setTransferMsg(`Import failed: ${String(err)}`);
+    }
+    window.setTimeout(() => setTransferMsg(null), 2600);
+  };
 
   const roots = useMemo(() => notebooks.filter((n) => !n.parentId).sort((a, b) => a.sortOrder - b.sortOrder), [notebooks]);
   const childrenOf = (id: string) => notebooks.filter((n) => n.parentId === id).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -310,12 +339,19 @@ export function Sidebar() {
       </div>
 
       <div className="pane-footer sidebar-footer">
-        <button className="sidebar-footer-status" onClick={openThemeModal}>
+        <button className="sidebar-footer-status" onClick={openThemeModal} title={transferMsg ?? 'Appearance'}>
           {updateAvailable && <span className="footer-update-dot" title="Update available" />}
-          <span className="muted">Nature</span>
+          <span className="muted">{transferMsg ?? 'Nature'}</span>
           <span className="footer-status-dot" />
         </button>
         <div className="sidebar-footer-actions">
+          <button className="icon-btn" title="Export notes (JSON)" onClick={() => void handleExport()}>
+            <Download size={14} />
+          </button>
+          <button className="icon-btn" title="Import notes (JSON)" onClick={() => importInputRef.current?.click()}>
+            <Upload size={14} />
+          </button>
+          <input ref={importInputRef} type="file" accept="application/json,.json" hidden onChange={(e) => void handleImport(e)} />
           <button
             className={`icon-btn ${wallpaperEnabled && !glass ? 'active' : ''}`}
             title={wallpaperEnabled ? 'Hide wallpaper' : 'Show wallpaper'}

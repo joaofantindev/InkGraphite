@@ -10,9 +10,6 @@ interface ThemeContextValue {
   glass: boolean;
   primaryColor: string;
   wallpaperEnabled: boolean;
-  wallpaperOpacity: number; // 0-100 (visual intensity)
-  wallpaperContrast: number; // 50-150
-  customWallpaper: string | null;
   sidebarOpen: boolean;
   themeModalOpen: boolean;
   setTheme: (t: ThemeMode) => void;
@@ -20,10 +17,6 @@ interface ThemeContextValue {
   toggleGlass: () => void;
   setPrimaryColor: (c: string) => void;
   setWallpaperEnabled: (v: boolean) => void;
-  setWallpaperOpacity: (v: number) => void;
-  setWallpaperContrast: (v: number) => void;
-  setCustomWallpaper: (url: string | null) => void;
-  removeWallpaper: () => void;
   toggleSidebar: () => void;
   setSidebarOpen: (v: boolean) => void;
   openThemeModal: () => void;
@@ -37,13 +30,8 @@ const THEME_KEY = 'slate-theme';
 const GLASS_KEY = 'slate-glass';
 const PRIMARY_COLOR_KEY = 'slate-primary-color';
 const WP_ENABLED_KEY = 'slate-wallpaper-enabled';
-const WP_OPACITY_KEY = 'slate-wallpaper-opacity';
-const WP_CONTRAST_KEY = 'slate-wallpaper-contrast';
-const WP_CUSTOM_KEY = 'slate-custom-wallpaper';
 const SIDEBAR_KEY = 'slate-sidebar-open';
 const TMODAL_KEY = 'slate-theme-modal-open';
-
-function clamp(n: number, min: number, max: number) { return Math.min(max, Math.max(min, n)); }
 
 function normalizeHex(color: string): string {
   const value = color.trim();
@@ -97,9 +85,6 @@ function readInitial() {
       amber: '#d2a86a', rose: '#c89a9a', slate: '#9aa8b5',
     };
     const we = localStorage.getItem(WP_ENABLED_KEY);
-    const wo = localStorage.getItem(WP_OPACITY_KEY);
-    const wc = localStorage.getItem(WP_CONTRAST_KEY);
-    const cw = localStorage.getItem(WP_CUSTOM_KEY);
     const sb = localStorage.getItem(SIDEBAR_KEY);
     const tm = localStorage.getItem(TMODAL_KEY);
     return {
@@ -107,14 +92,11 @@ function readInitial() {
       glass: g === 'true',
       primaryColor: normalizeHex(pc || (legacyAccent && legacyPrimaryMap[legacyAccent]) || DEFAULT_PRIMARY),
       wallpaperEnabled: we === null ? true : we === 'true',
-      wallpaperOpacity: wo === null ? 100 : clamp(Number(wo), 0, 100),
-      wallpaperContrast: wc === null ? 100 : clamp(Number(wc), 50, 150),
-      customWallpaper: cw || null,
       sidebarOpen: sb === null ? true : sb === 'true',
       themeModalOpen: tm === 'true',
     };
   } catch {
-    return { theme: 'dark' as ThemeMode, glass: false, primaryColor: DEFAULT_PRIMARY, wallpaperEnabled: true, wallpaperOpacity: 100, wallpaperContrast: 100, customWallpaper: null, sidebarOpen: true, themeModalOpen: false };
+    return { theme: 'dark' as ThemeMode, glass: false, primaryColor: DEFAULT_PRIMARY, wallpaperEnabled: true, sidebarOpen: true, themeModalOpen: false };
   }
 }
 
@@ -124,9 +106,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [glass, setGlass] = useState<boolean>(initial.glass);
   const [primaryColor, setPrimaryColorState] = useState<string>(initial.primaryColor);
   const [wallpaperEnabled, setWallpaperEnabled] = useState<boolean>(initial.wallpaperEnabled);
-  const [wallpaperOpacity, setWallpaperOpacity] = useState<number>(initial.wallpaperOpacity);
-  const [wallpaperContrast, setWallpaperContrast] = useState<number>(initial.wallpaperContrast);
-  const [customWallpaper, setCustomWallpaperState] = useState<string | null>(initial.customWallpaper);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(initial.sidebarOpen);
   const [themeModalOpen, setThemeModalOpen] = useState<boolean>(initial.themeModalOpen);
 
@@ -153,28 +132,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [primaryColor, theme]);
 
   useEffect(() => {
-    document.documentElement.dataset.wallpaper = wallpaperEnabled ? 'true' : 'false';
+    const root = document.documentElement;
+    root.dataset.wallpaper = wallpaperEnabled ? 'true' : 'false';
+    // fixed defaults: fully visible, no contrast filter, default wallpaper only
+    root.style.setProperty('--wallpaper-opacity', '1');
+    root.style.setProperty('--wallpaper-contrast', '1');
+    root.style.removeProperty('--custom-wallpaper');
     localStorage.setItem(WP_ENABLED_KEY, String(wallpaperEnabled));
   }, [wallpaperEnabled]);
-
-  useEffect(() => {
-    document.documentElement.style.setProperty('--wallpaper-opacity', String(wallpaperOpacity / 100));
-    localStorage.setItem(WP_OPACITY_KEY, String(wallpaperOpacity));
-  }, [wallpaperOpacity]);
-
-  useEffect(() => {
-    document.documentElement.style.setProperty('--wallpaper-contrast', String(wallpaperContrast / 100));
-    localStorage.setItem(WP_CONTRAST_KEY, String(wallpaperContrast));
-  }, [wallpaperContrast]);
-
-  useEffect(() => {
-    if (customWallpaper) {
-      document.documentElement.style.setProperty('--custom-wallpaper', `url('${customWallpaper}')`);
-    } else {
-      document.documentElement.style.removeProperty('--custom-wallpaper');
-    }
-    localStorage.setItem(WP_CUSTOM_KEY, customWallpaper ?? '');
-  }, [customWallpaper]);
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_KEY, String(sidebarOpen));
@@ -189,9 +154,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     glass,
     primaryColor,
     wallpaperEnabled,
-    wallpaperOpacity,
-    wallpaperContrast,
-    customWallpaper,
     sidebarOpen,
     themeModalOpen,
     setTheme: setThemeState,
@@ -199,10 +161,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     toggleGlass: () => setGlass((v) => !v),
     setPrimaryColor: (c: string) => setPrimaryColorState(normalizeHex(c)),
     setWallpaperEnabled,
-    setWallpaperOpacity,
-    setWallpaperContrast,
-    setCustomWallpaper: setCustomWallpaperState,
-    removeWallpaper: () => { setCustomWallpaperState(null); setWallpaperEnabled(false); },
     toggleSidebar: () => setSidebarOpen((v) => !v),
     setSidebarOpen,
     openThemeModal: () => setThemeModalOpen(true),
