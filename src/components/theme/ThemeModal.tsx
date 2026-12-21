@@ -80,7 +80,7 @@ export function ThemeModal() {
                 <span>{wallpaperEnabled ? 'Wallpaper: On' : 'Wallpaper: Off'}</span>
               </button>
             </div>
-            <div className="theme-wallpaper-hint">The nature wallpaper shows when glass is off. You can hide it here.</div>
+            <div className="theme-wallpaper-hint">Sidebar wallpaper stays visible (even in glass mode). The main background wallpaper hides when glass is on. You can hide wallpapers here.</div>
           </section>
         </div>
       </div>
